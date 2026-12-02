@@ -15,8 +15,8 @@ window.AfterhoursMPK = (createController => {
   };
 })(emulated => {
   const P = AfterhoursPerformance,
-    M = AfterhoursLiveMIDI,
-    Q = AfterhoursMPKProtocol;
+    M = AfterhoursLiveMIDI;
+  let Q = AfterhoursMPKProtocol;
   const cache = new Map(),
     pressed = new Set(),
     notes = new Set();
@@ -36,7 +36,7 @@ window.AfterhoursMPK = (createController => {
   let status = 'DAW profile off';
   let transportOnly = false;
   const enabled = () =>
-    emulated ? M.emulating : P.store.state.midi.profile === 'mpk-mini-plus-ii' && P.store.state.midi.native;
+    emulated ? M.emulating : P.store.state.midi.profile !== 'generic' && P.store.state.midi.native;
   const available = () => enabled() && (M.emulating || !document.hidden);
   const report = text => {
     if (status === text) return;
@@ -100,6 +100,7 @@ window.AfterhoursMPK = (createController => {
     const next = available() ? port : null;
     if (!next || !input || next !== output || input.id !== inputId) {
       release();
+      Q = AfterhoursMPKProtocol.forProfile(emulated ? 'mpk-mini-plus-ii' : P.store.state.midi.profile);
       output = next || null;
       inputId = input?.id || null;
       verified = false;
@@ -107,7 +108,7 @@ window.AfterhoursMPK = (createController => {
       lastInquiry = 0;
     }
     if (!enabled()) return report('DAW profile off');
-    if (!output || !inputId) return report('Waiting for MPK mini Plus II · connect USB');
+    if (!output || !inputId) return report('Waiting for MPK mini IV or Plus II · connect USB');
     if (!sysex)
       return report(
         'No SysEx permission · MPK display and lights unavailable. Allow SysEx for MIDI and press “Enable” again.',
@@ -256,7 +257,7 @@ window.AfterhoursMPK = (createController => {
       80: shift ? 'song-prev' : 'knob-bank-prev',
       81: shift ? 'song-next' : 'knob-bank',
       82: shift ? 'metronome' : 'tap',
-      83: shift ? 'pad-mode' : null,
+      [Q.bankButton]: shift ? 'pad-mode' : null,
     }[cc];
     if (binding) action('action.' + binding);
     return true;

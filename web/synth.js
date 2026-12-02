@@ -36,8 +36,7 @@
   const Key = AfterhoursSynthKey,
     matchStorage = 'afterhours-synth-key-v1';
   let matching = {root: 0, scale: 'chromatic', snap: false, follow: false, midiRange: false};
-  try {
-    const saved = JSON.parse(localStorage.getItem(matchStorage));
+  function restoreMatching(saved) {
     if (saved && Number.isInteger(saved.root) && saved.root >= 0 && saved.root < 12 && Key.scales[saved.scale]) {
       matching = {
         root: saved.root,
@@ -48,6 +47,9 @@
       };
       if (Number.isInteger(saved.octave)) octave = Math.max(1, Math.min(6, saved.octave));
     }
+  }
+  try {
+    restoreMatching(JSON.parse(localStorage.getItem(matchStorage)));
   } catch {
     /* Keep a chromatic keyboard if saved matching settings are unreadable. */
   }
@@ -530,6 +532,12 @@
     saveMatching();
   }
   window.AfterhoursSynth = {
+    restoreKeyboard(saved) {
+      restoreMatching(saved ?? {root: 0, scale: 'chromatic', octave: 4});
+      matchingControls();
+      keyboard();
+      saveMatching();
+    },
     followLane,
     on,
     midiOn: (id, note, velocity) => play(id, note, velocity, true),

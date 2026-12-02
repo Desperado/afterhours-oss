@@ -167,7 +167,7 @@ window.AfterhoursLiveMIDI = (() => {
         (type === 'cc' ? m.cc : m.number) !== number
       )
         continue;
-      if (m.target.startsWith('mpk.') && state.midi.profile !== 'mpk-mini-plus-ii') continue;
+      if (m.target.startsWith('mpk.') && state.midi.profile === 'generic') continue;
       if (m.target.startsWith('mpk.pad.') && state.midi.padMode === 'notes') continue;
       consumed = true;
       if (m.target === 'mpk.instrument' && type === 'cc') {
@@ -244,12 +244,12 @@ window.AfterhoursLiveMIDI = (() => {
     const transportOnly = !!emulatorAccess && !emulated;
     const selection = transportOnly ? '*' : selected;
     if (selection !== '*' && input.id !== selection) return;
-    const mpk = emulated || state.midi.profile === 'mpk-mini-plus-ii';
+    const mpk = emulated || state.midi.profile !== 'generic';
     const name = deviceName(input);
     if (
       mpk &&
       selection === '*' &&
-      (!/mpk[\s_-]*mini[\s_-]*plus[\s_-]*(ii|2)\b/i.test(name) || /plugin|\bdin\b/i.test(name))
+      AfterhoursMPKProtocol.inputModel(name) !== (emulated ? 'mpk-mini-plus-ii' : state.midi.profile)
     )
       return;
     if (bytes[0] === 0xf0) {
@@ -364,7 +364,8 @@ window.AfterhoursLiveMIDI = (() => {
     // The widget owns note input, but the verified USB DAW port can still stop the song.
     if (emulated && physicalAccess)
       for (const input of physicalAccess.inputs.values())
-        if (AfterhoursMPKProtocol.daw(input)) input.onmidimessage = e => receive(input, e.data, false);
+        if (AfterhoursMPKProtocol.forProfile(state.midi.profile).daw(input))
+          input.onmidimessage = e => receive(input, e.data, false);
     const connected = new Set(inputs.filter(i => i.state === 'connected').map(i => i.id));
     for (const v of [...voices.values()]) if (!connected.has(v.device)) releaseDevice(v.device);
     if (selected !== '*' && !connected.has(selected)) selected = '*';
@@ -441,9 +442,19 @@ window.AfterhoursLiveMIDI = (() => {
     get sysex() {
       return !!emulatorAccess || physicalSysex;
     },
+    originalPlusPorts() {
+      const port = ports => {
+        const matches = [...(ports?.values() || [])].filter(
+          p => p.state === 'connected' && p.name === 'MPK mini Plus Port 1',
+        );
+        return matches.length === 1 ? matches[0] : null;
+      };
+      return {input: port(physicalAccess?.inputs), output: port(physicalAccess?.outputs)};
+    },
     mpkPorts(emulated) {
       const midi = emulated ? emulatorAccess : physicalAccess;
-      const daw = port => port.state === 'connected' && AfterhoursMPKProtocol.daw(port);
+      const protocol = AfterhoursMPKProtocol.forProfile(emulated ? 'mpk-mini-plus-ii' : state.midi.profile);
+      const daw = port => port.state === 'connected' && protocol.daw(port);
       return {
         input: [...(midi?.inputs.values() || [])].find(daw),
         output: [...(midi?.outputs.values() || [])].find(daw),

@@ -25,3 +25,19 @@ test('Plus II protocol accepts its identity, bounds text and rejects other model
   assert.equal(Q.relative(127), -1);
   assert.equal(Q.relative(0), 0);
 });
+test('mini IV uses its own DAW endpoint, identity and feedback address', () => {
+  const iv = Q.forProfile('mpk-mini-iv');
+  assert.equal(Q.inputModel('MPK mini IV MIDI Port'), 'mpk-mini-iv');
+  assert.equal(Q.inputModel('MPK mini IV Software Control Port'), null);
+  assert.equal(iv.bankButton, 12);
+  assert.equal(Q.bankButton, 83);
+  assert.equal(iv.daw({name: 'MPK mini IV DAW Port'}), true);
+  assert.equal(iv.daw({name: 'MPK mini Plus II DAW Port'}), false);
+  assert.equal(iv.identity([240, 126, 127, 6, 2, 71, 93, 0, 25, 0, 247]), true);
+  assert.equal(iv.identity([240, 126, 127, 6, 2, 71, 3, 0, 25, 0, 247]), false);
+  for (const packet of [iv.command(45), iv.row(1), iv.text(1, 'Afterhours')]) {
+    assert.equal(packet[3], 0x5d);
+    assert.ok(iv.parse(packet));
+    assert.equal(Q.parse(packet), null);
+  }
+});

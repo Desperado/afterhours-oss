@@ -1,4 +1,6 @@
-# Akai MPK mini Plus II
+# Akai MPK mini IV and MPK mini Plus II
+
+Enable the ready profile to detect the connected model. If both are connected, choose the intended model in **USB MIDI + MIDI Learn → Profile**. The mini IV uses its MIDI port for keys and its DAW port for controls and feedback. The on-screen emulator represents the Plus II.
 
 Afterhours has a ready-to-use profile for the MPK's **DAW** mode, plus guided learning for a custom **User Preset**. This page covers setup, the display and pads, track selection, the knob banks, buttons, pad modes, MIDI clock output and limits. Generic USB MIDI, MIDI Learn and pickup are described in [Performance studio](perform.md#usb-midi).
 

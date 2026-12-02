@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "device": {
+    "version": 1,
+    "midi": {
+      "profile": "mpk-mini-iv",
+      "knobBank": "synth",
+      "padMode": "drums",
+      "pads": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      "native": true
+    },
+    "mappings": [
+      {
+        "device": "*",
+        "channel": 0,
+        "cc": 1,
+        "type": "cc",
+        "number": 0,
+        "mode": "direct",
+        "target": "synth.motion"
+      }
+    ]
+  },
+  "synth": {
+    "position": 0.5,
+    "motion": 0,
+    "envelope": 0,
+    "pulseWidth": 0.5,
+    "glide": 0,
+    "id": "clav",
+    "name": "Mirrorball clav",
+    "era": "Disco · percussive funk",
+    "description": "Short, wiry plucks with a resonant bite. Tap syncopated octaves and leave room between notes.",
+    "wave": "square",
+    "detune": 3,
+    "cutoff": 2600,
+    "resonance": 3.5,
+    "attack": 0.003,
+    "decay": 0.16,
+    "sustain": 0.14,
+    "release": 0.12,
+    "drive": 0.22,
+    "chorus": 0.18,
+    "delay": 0.16,
+    "reverb": 0.12,
+    "volume": 0.6
+  },
+  "keyboard": {
+    "root": 0,
+    "scale": "chromatic",
+    "snap": false,
+    "follow": false,
+    "midiRange": false,
+    "octave": 4
+  },
+  "volume": 1,
+  "controller": {
+    "enabled": true,
+    "scale": "chromatic",
+    "temperament": "equal",
+    "root": 0,
+    "bend": 0,
+    "cutoff": 100,
+    "resonance": 0.7,
+    "drive": 0,
+    "motion": 0,
+    "rate": 0.7,
+    "space": 0,
+    "transpose": 0,
+    "cents": 0,
+    "glide": 0.04
+  }
+}

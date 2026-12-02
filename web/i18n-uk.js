@@ -182,8 +182,8 @@
     'Capture a scene, then recall it while playing.': 'Зафіксуй сцену, а потім виклич її під час гри.',
     'Continuous controller and macro values morph over 1–8 bars. Scale, tuning and root switch on the next bar when Groove plays. Scenes save controller values, macros and target lanes.':
       'Плавні значення контролера й макросів перетікають за 1–8 тактів. Лад, стрій і тоніка перемикаються з наступного такту, коли грає Groove. Сцени зберігають значення контролера, макроси й цільові треки.',
-    'MPK mini Plus II setup': 'Налаштування MPK mini Plus II',
-    'MPK mini Plus II · Auto setup': 'MPK mini Plus II · Автоналаштування',
+    'MPK mini IV / Plus II setup': 'Налаштування MPK mini IV / Plus II',
+    'MPK mini IV / Plus II · Auto setup': 'MPK mini IV / Plus II · Автоналаштування',
     'Connect USB, select DAW mode on the MPK and press “Enable ready DAW profile”. Assignments, display and lights configure themselves and are saved on this Mac. A modified User Preset has its own guided learning.':
       'Підключи USB, увімкни DAW-режим на MPK і натисни «Увімкнути готовий DAW-профіль». Призначення, дисплей і світло налаштуються автоматично та збережуться на цьому Mac. Для зміненого User Preset доступне окреме навчання.',
     'Enable ready DAW profile': 'Увімкнути готовий DAW-профіль',
@@ -263,6 +263,11 @@
     Learn: 'Навчити',
     'Cancel Learn': 'Скасувати навчання',
     'Clear mappings': 'Очистити призначення',
+    'Saved Akai setup': 'Збережені налаштування Akai',
+    'Restore mappings and sound': 'Відновити призначення та звук',
+    'Show song titles on the original Plus': 'Показувати назви пісень на оригінальному Plus',
+    'Restored mappings and sound': 'Призначення та звук відновлено',
+    'Song titles enabled · press Home on the Plus': 'Назви пісень увімкнено · натисніть Home на Plus',
     'Generic 8 knobs · CC 20–27': 'Звичайні 8 крутилок · CC 20–27',
     'Connect a keyboard. Right-click a Controller, Synth, macro or mixer knob to Learn.':
       'Підключи клавіатуру. Клацни правою кнопкою на крутилці контролера, Synth, макросу чи мікшера, щоб навчити її.',
@@ -574,7 +579,7 @@
     'DAW profile off': 'DAW-профіль вимкнено',
     'MPK connected · display, lights, SHIFT and knobs ready':
       'MPK підключено · дисплей, світло, SHIFT і крутилки готові',
-    'Waiting for MPK mini Plus II · connect USB': 'Очікую MPK mini Plus II · підключи USB',
+    'Waiting for MPK mini IV or Plus II · connect USB': 'Очікую MPK mini IV / Plus II · підключи USB',
     'No SysEx permission · MPK display and lights unavailable. Allow SysEx for MIDI and press “Enable” again.':
       'Немає дозволу SysEx · дисплей і світло MPK недоступні. Дозволь SysEx для MIDI й натисни «Увімкнути» ще раз.',
     'Checking MPK · switch the controller to DAW mode': 'Перевіряю MPK · увімкни DAW-режим на контролері',
@@ -588,10 +593,10 @@
       'MPK підключено · дисплей, світло, SHIFT і крутилки готові · Збережено на цьому Mac',
     'MPK connected · display, lights, SHIFT and knobs ready · Could not save the profile':
       'MPK підключено · дисплей, світло, SHIFT і крутилки готові · Не вдалося зберегти профіль',
-    'Waiting for MPK mini Plus II · connect USB · Saved on this Mac':
-      'Очікую MPK mini Plus II · підключи USB · Збережено на цьому Mac',
-    'Waiting for MPK mini Plus II · connect USB · Could not save the profile':
-      'Очікую MPK mini Plus II · підключи USB · Не вдалося зберегти профіль',
+    'Waiting for MPK mini IV or Plus II · connect USB · Saved on this Mac':
+      'Очікую MPK mini IV / Plus II · підключи USB · Збережено на цьому Mac',
+    'Waiting for MPK mini IV or Plus II · connect USB · Could not save the profile':
+      'Очікую MPK mini IV / Plus II · підключи USB · Не вдалося зберегти профіль',
     'No SysEx permission · MPK display and lights unavailable. Allow SysEx for MIDI and press “Enable” again. · Saved on this Mac':
       'Немає дозволу SysEx · дисплей і світло MPK недоступні. Дозволь SysEx для MIDI й натисни «Увімкнути» ще раз. · Збережено на цьому Mac',
     'No SysEx permission · MPK display and lights unavailable. Allow SysEx for MIDI and press “Enable” again. · Could not save the profile':
@@ -641,8 +646,8 @@
     'Connecting MIDI…': 'Підключаю MIDI…',
     'The MPK must be connected over USB. If a MIDI access prompt appears, allow it.':
       'MPK має бути підключений через USB. Якщо з’явиться запит доступу до MIDI — дозволь його.',
-    'MPK mini Plus II not found. Check USB, switch the controller on and try again.':
-      'MPK mini Plus II не знайдено. Перевір USB, увімкни контролер і спробуй ще раз.',
+    'MPK mini IV or Plus II not found. Check USB, switch the controller on and try again.':
+      'MPK mini IV / Plus II не знайдено. Перевір USB, увімкни контролер і спробуй ще раз.',
     'Could not start learning': 'Не вдалося почати навчання',
     'MPK knobs 1–8 control these macros.': 'Крутилки 1–8 MPK керують цими макросами.',
     'Ready DAW profile: 8 knobs, 16 pads, central encoder, transport, SHIFT, display and lights.':

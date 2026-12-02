@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "device": {
+    "version": 1,
+    "midi": {
+      "profile": "generic",
+      "knobBank": "synth",
+      "padMode": "drums",
+      "pads": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      "native": false
+    },
+    "mappings": [
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 70,
+        "type": "cc",
+        "number": 70,
+        "mode": "direct",
+        "target": "synth.cutoff"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 71,
+        "type": "cc",
+        "number": 71,
+        "mode": "direct",
+        "target": "synth.resonance"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 72,
+        "type": "cc",
+        "number": 72,
+        "mode": "direct",
+        "target": "synth.drive"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 73,
+        "type": "cc",
+        "number": 73,
+        "mode": "direct",
+        "target": "synth.chorus"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 74,
+        "type": "cc",
+        "number": 74,
+        "mode": "direct",
+        "target": "synth.attack"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 75,
+        "type": "cc",
+        "number": 75,
+        "mode": "direct",
+        "target": "synth.release"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 76,
+        "type": "cc",
+        "number": 76,
+        "mode": "direct",
+        "target": "synth.delay"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 77,
+        "type": "cc",
+        "number": 77,
+        "mode": "direct",
+        "target": "synth.reverb"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 115,
+        "type": "cc",
+        "number": 115,
+        "mode": "direct",
+        "target": "action.song-prev"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 116,
+        "type": "cc",
+        "number": 116,
+        "mode": "direct",
+        "target": "action.song-next"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 117,
+        "type": "cc",
+        "number": 117,
+        "mode": "direct",
+        "target": "action.stop"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 118,
+        "type": "cc",
+        "number": 118,
+        "mode": "direct",
+        "target": "action.play"
+      },
+      {
+        "device": "Akai Professional MPK mini Plus Port 1",
+        "channel": 0,
+        "cc": 119,
+        "type": "cc",
+        "number": 119,
+        "mode": "direct",
+        "target": "action.record"
+      }
+    ]
+  },
+  "synth": {
+    "position": 0.5,
+    "motion": 0,
+    "envelope": 0,
+    "pulseWidth": 0.5,
+    "glide": 0,
+    "id": "forest",
+    "name": "Forest chorus",
+    "era": "Post-punk · The Cure inspired",
+    "description": "Bright, wistful keys with drifting chorus and dotted echo. Try A minor → F → C → G.",
+    "wave": "sawtooth",
+    "detune": 9,
+    "cutoff": 7980,
+    "resonance": 6.1,
+    "attack": 1.151,
+    "decay": 0.45,
+    "sustain": 0.55,
+    "release": 2.35,
+    "drive": 0.85,
+    "chorus": 0.89,
+    "delay": 0.68,
+    "reverb": 0.76,
+    "volume": 0.65
+  },
+  "keyboard": null,
+  "volume": 1,
+  "controller": {
+    "enabled": true,
+    "scale": "chromatic",
+    "temperament": "equal",
+    "root": 0,
+    "bend": 0,
+    "cutoff": 100,
+    "resonance": 0.7,
+    "drive": 0,
+    "motion": 0,
+    "rate": 0.7,
+    "space": 0,
+    "transpose": 0,
+    "cents": 0,
+    "glide": 0.04
+  }
+}
