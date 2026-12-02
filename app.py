@@ -434,6 +434,8 @@ class Handler(BaseHTTPRequestHandler):
             asset = re.fullmatch(r"/([a-z0-9-]+\.(?:js|css|svg))", path)
             if asset and (ROOT / "web" / asset[1]).is_file():
                 return self.serve_file(ROOT / "web" / asset[1])
+            if path in ("/profiles/mpk-mini-iv.json", "/profiles/mpk-mini-plus.json"):
+                return self.serve_file(ROOT / "web" / path[1:])
             font = re.fullmatch(r"/fonts/([a-z0-9-]+\.woff2)", path)
             if font and (ROOT / "web/fonts" / font[1]).is_file():
                 return self.serve_file(ROOT / "web/fonts" / font[1])

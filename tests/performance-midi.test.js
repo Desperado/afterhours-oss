@@ -54,6 +54,7 @@ function rig() {
     Event,
     CustomEvent,
     requestAnimationFrame: fn => fn(),
+    AfterhoursMPKProtocol: require('../web/mpk-protocol'),
     AfterhoursPerformance: P,
     AfterhoursSynth: synth,
     AfterhoursGroove: Groove,
@@ -133,6 +134,18 @@ test('MPK profile scopes automatic ports, prevents DAW notes, preserves piano an
     s.midi.padMode = 'drums';
   });
   assert.equal(notes.size, 0, 'changing pad mode must release held pad notes before note-off is consumed');
+});
+test('mini IV routes keybed notes only from its selected model and ignores auxiliary ports', () => {
+  const {M, store, notes} = rig();
+  store.update(s => {
+    s.midi.profile = 'mpk-mini-iv';
+  });
+  const play = name => M.receive({...keys, name}, [0x90, 60, 100]);
+  for (const suffix of ['DAW Port', 'Software Control Port', 'Plugin Port', 'Din Port']) play('MPK mini IV ' + suffix);
+  play('MPK mini Plus II MIDI Port');
+  assert.equal(notes.size, 0);
+  play('MPK mini IV MIDI Port');
+  assert.equal(notes.size, 1);
 });
 test('learning a specific control replaces a conflicting wildcard binding', () => {
   const {M, store, values} = rig();

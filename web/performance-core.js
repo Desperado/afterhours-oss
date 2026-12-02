@@ -77,7 +77,7 @@
         music: num(raw.mixer?.music, 0, 1.5, 1),
       },
       midi: {
-        profile: choice(raw.midi?.profile, ['generic', 'mpk-mini-plus-ii'], 'generic'),
+        profile: choice(raw.midi?.profile, ['generic', 'mpk-mini-plus-ii', 'mpk-mini-iv'], 'generic'),
         knobBank: choice(
           raw.midi?.knobBank,
           [

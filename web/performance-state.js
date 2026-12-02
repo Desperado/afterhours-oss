@@ -21,7 +21,7 @@ window.AfterhoursPerformance = (() => {
   store.subscribe((s, reason) => {
     if (
       reason.startsWith('midi-') ||
-      (reason === 'load' && s.midi.profile === 'mpk-mini-plus-ii') ||
+      (reason === 'load' && s.midi.profile !== 'generic') ||
       (deviceProfile && ['undo', 'redo'].includes(reason))
     ) {
       deviceProfile = {version: 1, midi: s.midi, mappings: s.mappings};

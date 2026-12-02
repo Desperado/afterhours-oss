@@ -9,13 +9,123 @@
     P.store.update(s => {
       s.midi[key] = value;
     }, 'midi-profile');
+  function connectedProfile() {
+    const models = M.devices()
+      .map(d => AfterhoursMPKProtocol.inputModel(d.name))
+      .filter(Boolean);
+    const selected = P.store.state.midi.profile;
+    return models.includes(selected) ? selected : models[0];
+  }
+  const titles = $('song-titles');
+  let displaySession, scheduleTitle;
+  function stopDisplay() {
+    displaySession = scheduleTitle = null;
+    titles.checked = false;
+    $('display-status').textContent = '';
+  }
+  function ownsPlus(input, output) {
+    const ports = M.originalPlusPorts();
+    return (
+      !M.emulating &&
+      P.store.state.midi.profile === 'generic' &&
+      (M.selected === '*' || M.selected === input.id) &&
+      ports.input === input &&
+      ports.output === output
+    );
+  }
+  titles.addEventListener('change', async () => {
+    if (!titles.checked) return stopDisplay();
+    const session = (displaySession = {});
+    const fail = error => {
+      if (session !== displaySession) return;
+      stopDisplay();
+      $('display-status').textContent = error.message;
+    };
+    try {
+      await M.connect();
+      if (session !== displaySession) return;
+      const {input, output} = M.originalPlusPorts();
+      if (!input || !output || !M.sysex || !ownsPlus(input, output))
+        throw new Error('Select the original Plus on Port 1 and allow SysEx');
+      session.valid = () => ownsPlus(input, output);
+      const schedule = await startPlusSongDisplay(
+        {input, output},
+        () =>
+          AfterhoursSongWorkflow.pending ||
+          AfterhoursPresets.catalog.find(p => p.id === AfterhoursGrooveLive.loadedPreset)?.title,
+        () => session === displaySession && session.valid(),
+        fail,
+      );
+      if (session !== displaySession) return;
+      scheduleTitle = schedule;
+      if (session.browsed) schedule();
+      $('display-status').textContent = 'Song titles enabled · press Home on the Plus';
+    } catch (error) {
+      fail(error);
+    }
+  });
+  const checkDisplay = () => {
+    if (displaySession?.valid && !displaySession.valid()) stopDisplay();
+  };
+  window.addEventListener('afterhours:mididevices', checkDisplay);
+  $('input').addEventListener('change', checkDisplay);
+  P.store.subscribe(checkDisplay);
+  window.addEventListener('pagehide', stopDisplay);
+  window.addEventListener('afterhours:midiaction', e => {
+    if (
+      !window.AfterhoursPerformanceStudio?.replaying &&
+      ['action.song-prev', 'action.song-next'].includes(e.detail.target)
+    ) {
+      if (scheduleTitle) scheduleTitle();
+      else if (displaySession) displaySession.browsed = true;
+    }
+  });
+  $('restore').addEventListener('click', async () => {
+    const model = $('saved').value;
+    $('restore').disabled = true;
+    try {
+      const response = await fetch('/profiles/' + model + '.json');
+      if (!response.ok) throw new Error('Could not read the saved Akai setup');
+      const saved = await response.json();
+      await M.connect();
+      if (M.emulating) throw new Error('Close the MPK emulator to restore a hardware setup');
+      const plus = model === 'mpk-mini-plus';
+      const input = plus
+        ? M.originalPlusPorts().input
+        : M.devices().find(d => AfterhoursMPKProtocol.inputModel(d.name) === model);
+      if (!input) throw new Error('Connect the selected Akai keyboard over USB');
+      stopDisplay();
+      M.cancel();
+      M.select(plus ? input.id : '*');
+      $('input').value = M.selected;
+      if (plus) {
+        const name = M.devices().find(d => d.id === input.id).name;
+        for (const binding of saved.device.mappings) binding.device = name;
+      }
+      P.store.update(s => {
+        s.midi = saved.device.midi;
+        s.mappings = saved.device.mappings;
+        s.controller = saved.controller;
+      }, 'midi-profile');
+      AfterhoursSynth.restoreKeyboard(saved.keyboard);
+      AfterhoursSynth.patch(saved.synth);
+      AfterhoursAudio.setVolume(saved.volume);
+      $('status').textContent = P.deviceSaved
+        ? 'Restored mappings and sound'
+        : 'Setup active · could not save device settings';
+    } catch (error) {
+      $('status').textContent = error.message;
+    } finally {
+      $('restore').disabled = false;
+    }
+  });
   $('native').addEventListener('click', async () => {
     try {
       M.cancel();
       await M.connect();
       M.select('*');
       P.store.update(s => {
-        s.midi.profile = 'mpk-mini-plus-ii';
+        s.midi.profile = connectedProfile() || (s.midi.profile === 'generic' ? 'mpk-mini-plus-ii' : s.midi.profile);
         s.midi.native = true;
         if (!s.mappings.some(m => m.device === '*' && m.type === 'cc' && m.channel === 0 && m.cc === 1))
           s.mappings.push({device: '*', channel: 0, cc: 1, mode: 'direct', target: 'synth.motion'});
@@ -61,7 +171,7 @@
   const userMode = () => update('native', false);
   $('profile').addEventListener('change', () => {
     update('profile', $('profile').value);
-    if ($('profile').value === 'mpk-mini-plus-ii') {
+    if ($('profile').value !== 'generic') {
       P.store.update(s => {
         // Mod wheel is positional; it should respond immediately instead of pickup.
         if (!s.mappings.some(m => m.device === '*' && m.type === 'cc' && m.channel === 0 && m.cc === 1))
@@ -280,15 +390,12 @@
     $('explanation').textContent = 'The MPK must be connected over USB. If a MIDI access prompt appears, allow it.';
     try {
       await M.connect();
-      if (
-        !M.devices().some(
-          d => /mpk[\s_-]*mini[\s_-]*plus[\s_-]*(ii|2)\b/i.test(d.name) && !/plugin|\bdin\b/i.test(d.name),
-        )
-      )
-        throw new Error('MPK mini Plus II not found. Check USB, switch the controller on and try again.');
+      const profile = connectedProfile();
+      if (!profile)
+        throw new Error('MPK mini IV or Plus II not found. Check USB, switch the controller on and try again.');
       M.select('*');
       $('input').value = '*';
-      $('profile').value = 'mpk-mini-plus-ii';
+      $('profile').value = profile;
       $('profile').dispatchEvent(new Event('change'));
       update('knobBank', 'synth');
       update('padMode', 'drums');
@@ -316,7 +423,7 @@
   $('finish').addEventListener('click', () => M.cancel());
   const paint = s => {
     $('profile').value = s.midi.profile;
-    $('mpk').hidden = s.midi.profile !== 'mpk-mini-plus-ii';
+    $('mpk').hidden = s.midi.profile === 'generic';
     $('bank').value = s.midi.knobBank;
     const onMacros = s.midi.knobBank === 'macros';
     $('macros').setAttribute('aria-pressed', String(onMacros));

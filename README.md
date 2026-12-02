@@ -38,7 +38,8 @@ Open **http://127.0.0.1:8765**. `bash start.sh --port 8766` uses another port; `
 | **Synth** | Polyphonic keyboard instrument with sixteen patches that can match a Groove part and stay in the song's key. | [Synth and Control](docs/guide/synth-and-control.md) |
 | **Control** | A live sound layer over Groove, Synth and recording playback: tone, resonance, heat, movement, space, scales and tunings, with A/B snapshots. | [Synth and Control](docs/guide/synth-and-control.md) |
 | **Perform** | Record and replay takes with gestures, named parts, eight macros, eight morphing scenes, a lane mixer, modulation routes, USB MIDI with MIDI Learn, and an experimental "play a phrase, add a band" jam. | [Perform](docs/guide/perform.md) |
-| **MPK mini Plus II** | A ready profile for the Akai controller: pads, knob banks, display and lights, transport and guided learning. | [MPK mini Plus II](docs/guide/mpk-mini-plus-ii.md) |
+| **MPK mini IV / Plus II** | A ready profile for the Akai controller: pads, knob banks, display and lights, transport and guided learning. | [MPK mini Plus II](docs/guide/mpk-mini-plus-ii.md) |
+| **Saved Akai setups** | Restore the mini IV and original mini Plus sounds and mappings, including the Plus slot 8 program and song titles. | [Profiles and slot 8 setup](docs/guide/mpk-saved-profiles.md) |
 | **Listen** and **AI** | Waveform player with A–B loops, speed and live effects; free local signal scans and optional paid listening through the OpenAI Audio API. | [Listen and AI](docs/guide/listen-and-ai.md) |
 | **Ardour** (experimental) | Transport, mixer gains and a Surge XT sound editor for a separately installed Ardour build. | [Ardour](docs/guide/ardour.md) |
 
