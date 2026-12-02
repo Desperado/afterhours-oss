@@ -30,6 +30,7 @@ test('restores both saved setups and browses original Plus titles in RAM only', 
           ram[4] = 103;
         } else if (bytes[4] === 102) {
           const data = Uint8Array.from(bytes[7] === 8 ? saved : ram);
+          if (bytes[7] === 0) window.lastReadTitle = String.fromCharCode(...data.slice(8, 24)).replace(/\0+$/, '');
           queueMicrotask(() => input.dispatchEvent(Object.assign(new Event('midimessage'), {data})));
         }
       };
@@ -79,7 +80,7 @@ test('restores both saved setups and browses original Plus titles in RAM only', 
   await expect(page.locator('#performance-midi-display-status')).toContainText('Song titles enabled');
   await page.evaluate(() => nextSong());
   await expect
-    .poll(() => page.evaluate(() => String.fromCharCode(...ram.slice(8, 24)).replace(/\0+$/, '')))
+    .poll(() => page.evaluate(() => window.lastReadTitle))
     .toBe(
       await page.evaluate(() => AfterhoursMPKProtocol.ascii(AfterhoursSongWorkflow.pending).slice(0, 16).trimEnd()),
     );
