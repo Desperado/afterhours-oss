@@ -306,6 +306,7 @@ window.AfterhoursInstruments = (() => {
   }
   return {
     prepare,
+    ready: id => banks.has(id),
     hit,
     choke,
     regions,

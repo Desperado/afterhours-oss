@@ -280,32 +280,44 @@
   function ensureEngine() {
     if (engine) return;
     const ctx = AfterhoursAudio.context();
+    const loading = AfterhoursController.prepareLimiter(ctx);
+    if (loading) return loading.then(ensureEngine);
     engine =
       patch.family === 'groove'
         ? new AfterhoursGrooveInstrument(ctx, patch, AfterhoursGrooveApp.S.data.bpm)
-        : new Audio(ctx);
+        : new Audio(ctx, patch);
   }
   async function on(id, note, velocity = 0.8, when) {
     if (held.has(id)) return;
     if (held.size >= 8) off(held.keys().next().value);
     const press = {note, velocity};
     held.set(id, press);
-    paint();
     const version = generation;
     try {
-      ensureEngine();
-      await engine.context.resume();
-      // Every defined family uses Rust; the original patches have no family.
-      const voiceReady = patch.family ? await AfterhoursVoice.prepare(engine.context) : true;
-      if (!voiceReady && (patch.family === 'analog' || patch.track?.machine === 'Analog'))
-        throw new Error('Rust voice unavailable');
+      const loading = ensureEngine();
+      if (loading) {
+        await loading;
+        if (version !== generation || held.get(id) !== press) return;
+      }
+      const {context} = engine;
+      if (context.state !== 'running') await context.resume();
       if (version !== generation || held.get(id) !== press) return;
-      if (patch.track?.filter === 'ladder') await AfterhoursLadder.prepare(engine.context);
-      if (patch.track?.machine === 'Instrument') await AfterhoursInstruments.prepare([{tracks: [patch.track]}]);
+      if (patch.family) {
+        const analog = patch.family === 'analog' || patch.track?.machine === 'Analog';
+        const withTables = patch.family === 'groove' ? AfterhoursVoice.usesTables(patch.track.machine) : !analog;
+        if (!(withTables ? AfterhoursVoice.ready(context) : AfterhoursVoice.coreReady(context))) {
+          const loaded = await AfterhoursVoice.prepare(context, withTables);
+          if (!loaded && analog) throw AfterhoursVoice.unavailable('reload the app and try again');
+        }
+      }
       if (version !== generation || held.get(id) !== press) return;
-      if (patch.family !== 'groove') engine.setPatch(patch);
+      if (patch.track?.filter === 'ladder' && !AfterhoursLadder.ready(context)) await AfterhoursLadder.prepare(context);
+      if (patch.track?.machine === 'Instrument' && !AfterhoursInstruments.ready(patch.track.instrument))
+        await AfterhoursInstruments.prepare([{tracks: [patch.track]}]);
+      if (version !== generation || held.get(id) !== press) return;
       engine.setTempo(Number(S.getEngine('groove')?.tempo().text) || 112);
       engine.noteOn(id, note, velocity, when);
+      paint();
       for (const type of ['bend', 'pressure'])
         if (Number.isFinite(press[type])) engine.expression(id, type, press[type]);
       AfterhoursPerformance.event('noteOn', {id, note, velocity});
@@ -414,6 +426,17 @@
     renderPatch();
     AfterhoursPerformance.event('patch', {...patch});
   }
+  AfterhoursPerformance.register('synth.preset', {
+    label: 'Synth preset',
+    min: 0,
+    max: Audio.presets.length - 1,
+    step: 1,
+    get: () => Audio.presets.findIndex(p => p.id === patch.id),
+    set: value => {
+      const preset = Audio.presets[Math.round(value)];
+      if (preset && preset.id !== patch.id) selectPreset(preset);
+    },
+  });
   for (const p of Audio.presets) {
     const b = document.createElement('button');
     b.className = 'synth-patch';
@@ -562,8 +585,9 @@
       return patch.name;
     },
     prepare: async () => {
-      ensureEngine();
-      await engine.context.resume();
+      const loading = ensureEngine();
+      if (loading) await loading;
+      if (engine.context.state !== 'running') await engine.context.resume();
     },
     expression: (id, type, value) => {
       const voice = held.get(id);

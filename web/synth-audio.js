@@ -355,7 +355,7 @@ class AfterhoursSynthAudio {
       volume: 0.68,
     },
   ].map(p => ({position: 0.5, motion: 0, envelope: 0, pulseWidth: 0.5, glide: 0, ...p}));
-  constructor(context) {
+  constructor(context, patch = AfterhoursSynthAudio.presets[0]) {
     this.context = context;
     this.muted = false;
     this.held = new Map();
@@ -370,10 +370,7 @@ class AfterhoursSynthAudio {
     this.drive = context.createWaveShaper();
     this.drive.oversample = '2x';
     this.output = gain(0.65);
-    this.limiter = context.createDynamicsCompressor();
-    this.limiter.threshold.value = -8;
-    this.limiter.knee.value = 8;
-    this.limiter.ratio.value = 12;
+    this.limiter = AfterhoursController.limiter(context, {threshold: -8, knee: 8, ratio: 12});
     this.input.connect(this.filter).connect(this.drive).connect(this.output);
     this.controller = new AfterhoursController.Session(context, undefined, 'synth');
     this.output.connect(this.limiter).connect(this.controller.input);
@@ -408,7 +405,7 @@ class AfterhoursSynthAudio {
     this.impulse = impulse;
     this.reverb.buffer = impulse;
     this.drive.connect(this.reverb).connect(this.reverbWet).connect(this.output);
-    this.setPatch(AfterhoursSynthAudio.presets[0]);
+    this.setPatch(patch);
     this.setTempo(112);
   }
   setPatch(patch) {
@@ -446,7 +443,7 @@ class AfterhoursSynthAudio {
     this.drive.curve = curve;
   }
   noteOn(id, note, velocity = 0.8, when = this.context.currentTime) {
-    if (this.patch.family === 'analog' && !AfterhoursVoice.ready(this.context))
+    if (this.patch.family === 'analog' && !AfterhoursVoice.coreReady(this.context))
       throw new Error('Prepare the Rust voice before starting a note');
     if (this.muted) {
       this.muted = false;
@@ -582,6 +579,7 @@ class AfterhoursSynthAudio {
     this.output.gain.setTargetAtTime(0, now, 0.003);
   }
   dispose() {
+    this.limiter.port?.postMessage('dispose');
     this.panic();
     this.lfo.stop();
     this.controller.dispose();

@@ -28,18 +28,24 @@
     S.songOffset = wrap.wrapFrom;
   }
   async function audio(patterns = S.data.patterns) {
-    const a = S.engine || (S.engine = new FMGrooveAudio(AfterhoursAudio.context(), S.data.bpm));
+    const ctx = AfterhoursAudio.context();
+    const loading = AfterhoursController.prepareLimiter(ctx);
+    if (loading) await loading;
+    const a = S.engine || (S.engine = new FMGrooveAudio(ctx, S.data.bpm));
     if (!(await AfterhoursLadder.prepare(a.context)) && !ladderWarned) {
       ladderWarned = true;
       status('Ladder β filter unavailable · using Biquad', 'err');
     }
-    const voiceReady = await AfterhoursVoice.prepare(a.context);
-    if (!voiceReady && patterns.some(p => p.tracks.some(t => t.machine === 'Analog')))
+    if (a.context.state !== 'running') await a.context.resume();
+    await AfterhoursVoice.prepare(
+      a.context,
+      patterns.some(p => p.tracks.some(t => AfterhoursVoice.usesTables(t.machine))),
+    );
+    if (!AfterhoursVoice.coreReady(a.context) && patterns.some(p => p.tracks.some(t => t.machine === 'Analog')))
       throw AfterhoursVoice.unavailable('reload the app and try again');
     await AfterhoursSamples.prepare(patterns);
     if (patterns.some(p => p.tracks.some(t => t.machine === 'Instrument'))) status('Loading sampled instruments…');
     await AfterhoursInstruments.prepare(patterns);
-    await a.context.resume();
     a.bpm = S.data.bpm;
     a.setMix?.(S.data.mix);
     if (a.context.state !== 'running') throw new Error('Browser audio suspended · press Play');
@@ -48,10 +54,22 @@
   async function auditionLane(lane, velocity = 0.8) {
     if (!Number.isInteger(lane) || lane < 0 || lane >= pattern().tracks.length) return;
     try {
-      const settings = {...pattern().tracks[lane]},
+      const settings = {...pattern().tracks[lane]};
+      let a = S.engine;
+      if (
+        a?.context.state !== 'running' ||
+        !(AfterhoursVoice.usesTables(settings.machine)
+          ? AfterhoursVoice.ready(a.context)
+          : AfterhoursVoice.coreReady(a.context)) ||
+        (settings.machine === 'Sample' && !AfterhoursSamples.ready(settings.sample.id)) ||
+        (settings.machine === 'Instrument' && !AfterhoursInstruments.ready(settings.instrument)) ||
+        a.bpm !== S.data.bpm ||
+        a.mix.space !== (S.data.mix?.space ?? 0) ||
+        a.mix.pump !== (S.data.mix?.pump ?? 0)
+      )
         a = await audio([{tracks: [settings]}]);
       velocity = Math.max(0, Math.min(1, Number.isFinite(velocity) ? velocity : 0.8));
-      a.hit({lane, settings, velocity, gate: 0.5}, a.context.currentTime + 0.01);
+      a.hit({lane, settings, velocity, gate: 0.5}, a.context.currentTime);
       AfterhoursPerformance.event('laneHit', {lane, velocity});
       status(`Audition · ${settings.machine}`);
     } catch (e) {

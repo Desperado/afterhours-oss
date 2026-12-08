@@ -35,5 +35,5 @@ window.AfterhoursSamples = (() => {
     if (!buffer) throw new Error(`Audio not loaded: ${id}`);
     return buffer;
   }
-  return {prepare, get};
+  return {prepare, get, ready: id => buffers.has(id)};
 })();

@@ -75,6 +75,37 @@ window.AfterhoursController = (() => {
     if (s.temperament === '19edo') offset = (Math.round((nearest / 12) * 19) * 1200) / 19 - nearest * 100;
     return (nearest + s.root - note + s.bend) * 100 + offset + s.cents;
   }
+  const liveLimiters = new WeakMap();
+  function prepareLimiter(ctx) {
+    if (!window.afterhoursIPad) return;
+    if (liveLimiters.has(ctx)) return liveLimiters.get(ctx).loading;
+    const module = {ready: false, loading: null};
+    liveLimiters.set(ctx, module);
+    module.loading = ctx.audioWorklet
+      .addModule('/live-limiter.js')
+      .then(
+        () => {
+          module.ready = true;
+        },
+        () => {
+          /* Keep the native compressor if the worklet could not load. */
+        },
+      )
+      .finally(() => {
+        module.loading = null;
+      });
+    return module.loading;
+  }
+  function limiter(ctx, options) {
+    if (liveLimiters.get(ctx)?.ready)
+      return new AudioWorkletNode(ctx, 'afterhours-live-limiter', {
+        channelCount: 2,
+        channelCountMode: 'explicit',
+        outputChannelCount: [2],
+        processorOptions: options,
+      });
+    return new DynamicsCompressorNode(ctx, options);
+  }
   class Session {
     constructor(ctx, frozen, scope = 'groove') {
       this.scope = scope;
@@ -105,11 +136,7 @@ window.AfterhoursController = (() => {
       this.delay.delayTime.value = 0.375;
       this.feedback = gain(0.28);
       this.echo = gain(0);
-      this.limit = ctx.createDynamicsCompressor();
-      this.limit.threshold.value = -6;
-      this.limit.knee.value = 6;
-      this.limit.ratio.value = 16;
-      this.limit.attack.value = 0.002;
+      this.limit = limiter(ctx, {threshold: -6, knee: 6, ratio: 16, attack: 0.002});
       const destination = window.AfterhoursAudio?.output(ctx) || ctx.destination;
       this.input.connect(this.dry).connect(destination);
       this.input.connect(this.filter);
@@ -169,6 +196,7 @@ window.AfterhoursController = (() => {
       this.delay.connect(this.feedback).connect(this.delay);
     }
     dispose() {
+      this.limit.port?.postMessage('dispose');
       sessions.delete(this);
       this.lfo.stop();
       for (const t of this.tuners) {
@@ -203,6 +231,8 @@ window.AfterhoursController = (() => {
   }
   return {
     controls,
+    prepareLimiter,
+    limiter,
     snapshot,
     change,
     cents,

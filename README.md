@@ -12,6 +12,10 @@ It runs on your Mac, in a browser or as a standalone desktop app. Nothing leaves
 
 **Desktop app (Apple Silicon).** Download the DMG or app ZIP from [GitHub Releases](https://github.com/Desperado/afterhours-oss/releases/latest). It includes the Python runtime and audio libraries, so it needs no terminal, Python or Node. The binaries are ad-hoc signed without Apple notarization, so macOS may block the first launch. See [the desktop app](docs/desktop.md).
 
+**iPad beta (from source).** Open [the iPad project](ipad/Afterhours.xcodeproj) in Xcode and run the Afterhours scheme on an iPad running iPadOS 17 or later. Groove, Synth, Perform and Control use the bundled studio offline. Start with **Neon Afterimage → Load track → Play**. **Save song…** opens the iPad share sheet for project export. Connect an Akai MPK over USB and tap **Perform → USB MIDI + MIDI Learn → Connect USB MIDI**. For the mini IV, select DAW mode on the keyboard and tap **Enable ready DAW profile** under **MPK mini**. For the original mini Plus, select its AFTERHOURS program and restore the matching [saved setup](docs/guide/mpk-saved-profiles.md). Listen, AI analysis and Ardour are desktop features.
+
+The iPad build uses the public library by default. To include the private tracks for offline playback, complete the [private pack setup](docs/content-packs.md) and pass `AFTERHOURS_CONTENT=private` to `xcodebuild` when testing or archiving. Use `ipad/TestFlight.plist` when exporting the private archive for internal testing.
+
 **From a checkout.** Install Python 3.11 and Node.js, then:
 
 ```sh

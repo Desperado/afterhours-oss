@@ -73,7 +73,6 @@ impl Shape {
 /// Band-limited tables for one shape at one table size.
 pub struct Bank {
     size: usize,
-    lowest: f64,
     ranges: usize,
     /// Every range's table back to back, each followed by a copy of its first sample so
     /// interpolation never wraps.
@@ -172,7 +171,6 @@ impl Bank {
         let size = table_size(rate);
         Self {
             size,
-            lowest: rate / size as f64,
             ranges: tables.len() / (size + 1),
             tables,
         }
@@ -225,6 +223,7 @@ pub struct Wavetable {
     mask: u64,
     hz: f64,
     rate: f64,
+    lowest: f64,
     higher: usize,
     lower: usize,
     blend: f32,
@@ -240,6 +239,7 @@ impl Wavetable {
             mask: ((bank.size as u64) << FRACTION) - 1,
             hz: f64::NAN,
             rate,
+            lowest: rate / bank.size as f64,
             higher: 0,
             lower: 0,
             blend: 0.0,
@@ -253,7 +253,7 @@ impl Wavetable {
         let bank = self.bank;
         self.increment = (hz * bank.size as f64 / self.rate * (1u64 << FRACTION) as f64) as i64;
         let hz = hz.abs();
-        let ratio = if hz > 0.0 { hz / bank.lowest } else { 0.5 };
+        let ratio = if hz > 0.0 { hz / self.lowest } else { 0.5 };
         let ranges = bank.ranges;
         let pitch = (1.0 + ratio.log2() * BANDS_PER_OCTAVE).clamp(0.0, (ranges - 1) as f64) as f32;
         let higher = pitch as usize;
@@ -306,6 +306,18 @@ impl Wavetable {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_tables_sound_identical_at_the_same_normalized_pitch() {
+        for (rate_a, rate_b) in [(44100.0, 48000.0), (48000.0, 44100.0)] {
+            let mut a = Wavetable::new(Shape::Saw, rate_a);
+            let mut b = Wavetable::new(Shape::Saw, rate_b);
+            // Same phase increment and harmonic limits at both sample rates.
+            for _ in 0..128 {
+                assert_eq!(a.tick(rate_a / 16.0), b.tick(rate_b / 16.0));
+            }
+        }
+    }
 
     #[test]
     fn built_in_shapes_peak_at_one_and_keep_their_shape() {

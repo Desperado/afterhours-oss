@@ -9,6 +9,54 @@
     P.store.update(s => {
       s.midi[key] = value;
     }, 'midi-profile');
+  if (window.afterhoursIPad) {
+    const field = name => document.getElementById('synth-midi-' + name);
+    const panel = field('knobs'),
+      target = field('target'),
+      format = field('format'),
+      assign = field('assign'),
+      cancel = field('cancel'),
+      status = field('status');
+    panel.hidden = false;
+    for (const [id, control] of P.targets) if (id.startsWith('synth.')) target.add(new Option(control.label, id));
+    for (const option of $('mode').options) format.add(option.cloneNode(true));
+    format.value = 'direct';
+    function waiting(active) {
+      assign.disabled = target.disabled = format.disabled = active;
+      cancel.hidden = !active;
+    }
+    cancel.onclick = () => M.cancel();
+    panel.ontoggle = () => {
+      if (!panel.open && !cancel.hidden) M.cancel();
+    };
+    assign.onclick = async () => {
+      assign.disabled = true;
+      try {
+        if (!M.connected) await M.connect();
+        if (!panel.open) return;
+        if (!M.devices().length) throw new Error('Connect your MPK over USB and try again.');
+        if (P.store.state.midi.native || M.emulating) {
+          status.textContent =
+            'In DAW mode, turn the central encoder for presets. Select the Synth bank for sound knobs.';
+          return;
+        }
+        M.learn([target.value], format.value, step => {
+          waiting(!!step.target);
+          status.textContent = step.target
+            ? 'Turn the MPK knob you want to assign.'
+            : step.cancelled
+              ? 'Assignment cancelled.'
+              : P.deviceSaved
+                ? 'Knob assigned.'
+                : 'Assigned for this session only.';
+        });
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        assign.disabled = !cancel.hidden;
+      }
+    };
+  }
   function connectedProfile() {
     const models = M.devices()
       .map(d => AfterhoursMPKProtocol.inputModel(d.name))

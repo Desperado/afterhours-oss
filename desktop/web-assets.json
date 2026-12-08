@@ -87,6 +87,7 @@
   "shell.js",
   "song-workflow.js",
   "stereo-meter-worklet.js",
+  "live-limiter.js",
   "style.css",
   "synth-audio.js",
   "synth-groove.js",

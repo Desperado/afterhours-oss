@@ -3642,3 +3642,16 @@ input.level-slider:focus-visible {
     top: 4px;
   }
 }
+
+.ipad-studio
+  :is(
+    #ws-listen,
+    #ws-ai,
+    #ws-ardour,
+    #engine-recording,
+    #engine-ardour,
+    .rail-group:has(+ #ws-listen),
+    .rail-group:has(+ #ws-ardour)
+  ) {
+  display: none;
+}

@@ -28,6 +28,65 @@ test('Rust voices follow Performance mixer mute including their echo sends', asy
   expect(energies[1]).toBeLessThan(1e-7);
 });
 
+test('Analog presets play through a wavetable worker failure and the same context recovers', async ({page}) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const OriginalWorker = Worker;
+    let attempts = 0;
+    window.Worker = class extends OriginalWorker {
+      constructor(url, ...options) {
+        if (String(url).includes('wavetable-worker') && ++attempts === 1) throw Error('worker interrupted');
+        super(url, ...options);
+      }
+    };
+    const ctx = AfterhoursAudio.context();
+    await ctx.resume();
+    const first = await AfterhoursVoice.prepare(ctx);
+    const played = [];
+    for (const id of ['circuit-bass', 'neon-pluck', 'signal-lead', 'clockwork-pulse']) {
+      AfterhoursSynth.selectPreset(id);
+      const note = await AfterhoursSynth.on('test-key', 60, 1);
+      if (note) played.push(id);
+      AfterhoursSynth.off('test-key');
+    }
+    const beforeRetry = attempts;
+    await new Promise(resolve => setTimeout(resolve, 1100));
+    const retry = await Promise.all([AfterhoursVoice.prepare(ctx), AfterhoursVoice.prepare(ctx)]);
+    return {first, played, beforeRetry, retry, attempts};
+  });
+  expect(result).toEqual({
+    first: false,
+    played: ['circuit-bass', 'neon-pluck', 'signal-lead', 'clockwork-pulse'],
+    beforeRetry: 1,
+    retry: [true, true],
+    attempts: 2,
+  });
+});
+
+test('a transient voice module error can retry without registering processors twice', async ({page}) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const ctx = new OfflineAudioContext(1, 12000, 24000),
+      worklet = ctx.audioWorklet;
+    const add = worklet.addModule.bind(worklet),
+      requests = [];
+    worklet.addModule = (path, ...args) => {
+      requests.push(path);
+      if (path === '/voice-worklet.js') return Promise.reject(Error('module interrupted'));
+      return add(path, ...args);
+    };
+    const first = await AfterhoursVoice.prepare(ctx, false);
+    await new Promise(resolve => setTimeout(resolve, 1100));
+    const retry = await Promise.all([AfterhoursVoice.prepare(ctx, false), AfterhoursVoice.prepare(ctx, false)]);
+    return {first, retry, requests};
+  });
+  expect(result).toEqual({
+    first: false,
+    retry: [true, true],
+    requests: ['/ladder-wasm.js', '/ladder-worklet.js', '/voice-worklet.js', '/voice-worklet.js?retry=1'],
+  });
+});
+
 async function openAnalogSong(page) {
   const project = P.create('letters');
   project.bpm = 120;

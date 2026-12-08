@@ -2,31 +2,41 @@
 /* Loads the Rust/WebAssembly ladder filter into an audio context's worklet scope.
    Voices fall back to the Biquad filter until it is ready, or if it cannot load. */
 (() => {
-  const loading = new WeakMap(),
+  // Worklet module maps remember rejected URLs. Retry only the failed module with a
+  // fresh URL, keeping successful processor registrations and concurrent loads shared.
+  const modules = new WeakMap(),
     ready = new WeakSet();
+  function loadModule(ctx, path) {
+    if (!modules.has(ctx)) modules.set(ctx, new Map());
+    const cache = modules.get(ctx);
+    const previous = cache.get(path);
+    if (previous && (!previous.retryAt || Date.now() < previous.retryAt)) return previous.task;
+    const attempt = previous ? previous.attempt + 1 : 0;
+    const entry = {attempt, retryAt: 0};
+    entry.task = ctx.audioWorklet.addModule(attempt ? path + '?retry=' + attempt : path).catch(error => {
+      entry.retryAt = Date.now() + 1000;
+      throw error;
+    });
+    cache.set(path, entry);
+    return entry.task;
+  }
   window.AfterhoursLadder = {
-    prepare(ctx) {
-      if (!loading.has(ctx))
-        loading.set(
-          ctx,
-          (async () => {
-            try {
-              if (!ctx.audioWorklet || typeof WebAssembly !== 'object') {
-                window.AfterhoursLadder.failure = 'AudioWorklet or WebAssembly is not supported';
-                return false;
-              }
-              await ctx.audioWorklet.addModule('/ladder-wasm.js');
-              await ctx.audioWorklet.addModule('/ladder-worklet.js');
-              ready.add(ctx);
-              return true;
-            } catch (error) {
-              console.warn('Ladder filter unavailable', error);
-              window.AfterhoursLadder.failure = `${error?.name || 'Error'}: ${error?.message || error}`;
-              return false;
-            }
-          })(),
-        );
-      return loading.get(ctx);
+    loadModule,
+    async prepare(ctx) {
+      if (ready.has(ctx)) return true;
+      if (!ctx.audioWorklet || typeof WebAssembly !== 'object') {
+        window.AfterhoursLadder.failure = 'AudioWorklet or WebAssembly is not supported';
+        return false;
+      }
+      try {
+        await loadModule(ctx, '/ladder-wasm.js');
+        await loadModule(ctx, '/ladder-worklet.js');
+        ready.add(ctx);
+        return true;
+      } catch (error) {
+        window.AfterhoursLadder.failure = `${error?.name || 'Error'}: ${error?.message || error}`;
+        return false;
+      }
     },
     ready: ctx => ready.has(ctx),
     // `start` is the note's scheduled time; the processor stays alive at least until then.

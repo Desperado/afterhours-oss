@@ -6,6 +6,61 @@ test.beforeEach(async ({page}) => {
   await page.route('**/api/daw**', r => r.fulfill({json: {connected: false}}));
 });
 
+test('iPad assigns a preset knob and a sound knob from Synth and restores them on reconnect', async ({page}) => {
+  await page.addInitScript(() => {
+    window.afterhoursIPad = true;
+    const input = {id: 'plus', state: 'connected', name: 'MPK mini Plus Port 1', manufacturer: 'Akai'};
+    const access = {inputs: new Map([[input.id, input]]), outputs: new Map()};
+    Object.defineProperty(navigator, 'requestMIDIAccess', {value: async () => access});
+    window.sendKnob = (cc, value) => input.onmidimessage({data: [0xb0, cc, value]});
+  });
+  await page.goto('/');
+  const panel = page.locator('#synth-midi-knobs');
+  const open = async () => {
+    await page.locator('#ws-synth').click();
+    await panel.locator('summary').click();
+  };
+  await open();
+  const presets = await page.evaluate(() => AfterhoursSynth.presets().map(p => p.id));
+  const selected = page.locator('#synth-patches [aria-pressed="true"]');
+  await page.locator('#synth-midi-assign').click();
+  await page.evaluate(() => sendKnob(77, 62));
+  await expect(page.locator('#synth-midi-status')).toHaveText('Knob assigned.');
+  await page.evaluate(() => sendKnob(77, 127));
+  await expect(selected).toHaveAttribute('data-patch', presets.at(-1));
+  await page.evaluate(() => sendKnob(77, 0));
+  await expect(selected).toHaveAttribute('data-patch', presets[0]);
+  await page.locator('#synth-midi-target').selectOption('synth.cutoff');
+  await page.locator('#synth-midi-assign').click();
+  await page.evaluate(() => {
+    sendKnob(70, 50);
+    sendKnob(70, 127);
+    sendKnob(77, 1);
+  });
+  expect(await page.evaluate(() => AfterhoursSynth.snapshot().cutoff)).toBe(16000);
+  await page.reload();
+  await page.evaluate(() => AfterhoursLiveMIDI.connect());
+  await page.evaluate(() => {
+    sendKnob(77, 127);
+    sendKnob(70, 0);
+  });
+  await expect(selected).toHaveAttribute('data-patch', presets.at(-1));
+  expect(await page.evaluate(() => AfterhoursSynth.snapshot().cutoff)).toBe(80);
+  await open();
+  await page.locator('#synth-midi-format').selectOption('twos-complement');
+  await page.locator('#synth-midi-assign').click();
+  await page.evaluate(() => {
+    sendKnob(19, 1);
+    sendKnob(19, 127);
+  });
+  await expect(selected).toHaveAttribute('data-patch', presets.at(-2));
+  await page.evaluate(() => sendKnob(19, 1));
+  await expect(selected).toHaveAttribute('data-patch', presets.at(-1));
+  await page.locator('#synth-midi-assign').click();
+  await page.locator('#synth-midi-cancel').click();
+  await expect(page.locator('#synth-midi-status')).toHaveText('Assignment cancelled.');
+});
+
 test('all six migrated Synth presets use Rust on a fresh page', async ({page}) => {
   for (const id of ['grand-bass', 'grand-lead', 'ppg-pluck', 'ppg-lead', 'third-horizon', 'third-prism']) {
     await page.goto('/');
@@ -25,6 +80,119 @@ test('all six migrated Synth presets use Rust on a fresh page', async ({page}) =
     await page.keyboard.up('a');
   }
 });
+
+test('ready MIDI keys start in the input handler and drums use the current audio time', async ({page}) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    AfterhoursSynth.selectPreset('grand-bass');
+    await AfterhoursSynth.prepare();
+    const ctx = AfterhoursAudio.context();
+    if (!(await AfterhoursVoice.prepare(ctx))) throw new Error('Rust voice unavailable');
+    const synth = AfterhoursSynthAudio.prototype;
+    const start = synth.noteOn;
+    const notes = [];
+    synth.noteOn = function (...args) {
+      notes.push(args[1]);
+      return start.apply(this, args);
+    };
+    synth.setPatch = () => {
+      throw new Error('Reapplied patch on key press');
+    };
+    for (const pitch of [60, 64, 67, 60]) {
+      AfterhoursSynth.midiOn('midi-test', pitch, 1);
+      AfterhoursSynth.off('midi-test');
+    }
+    const transport = AfterhoursGrooveApp.transport;
+    await transport.auditionLane(0);
+    const engine = AfterhoursGrooveApp.S.engine;
+    let ahead;
+    engine.hit = (_event, time) => {
+      ahead = time - ctx.currentTime;
+    };
+    transport.auditionLane(0);
+    return {notes, ahead};
+  });
+  expect(result.notes).toEqual([60, 64, 67, 60]);
+  expect(result.ahead).toBeLessThanOrEqual(0);
+});
+
+test('iPad live outputs pass the first transient immediately and limit stereo peaks together', async ({page}) => {
+  await page.addInitScript(() => {
+    window.afterhoursIPad = true;
+  });
+  await page.goto('/');
+  const rows = await page.evaluate(async () => {
+    await AfterhoursSynth.prepare();
+    await AfterhoursGrooveApp.transport.auditionLane(0);
+    if (!(AfterhoursGrooveApp.S.engine.limiter instanceof AudioWorkletNode)) throw Error('Groove missed live limiter');
+    const rows = [];
+    for (const effects of [false, true]) {
+      AfterhoursController.change({cutoff: effects ? 99 : 100});
+      for (const live of [false, true]) {
+        const rate = 48000,
+          ctx = new OfflineAudioContext(2, 4096, rate);
+        if (live) await AfterhoursController.prepareLimiter(ctx);
+        const synth = new AfterhoursSynthAudio(ctx);
+        const source = ctx.createBufferSource();
+        const burst = ctx.createBuffer(2, 4096, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const samples = burst.getChannelData(ch);
+          samples[512] = ch ? -0.02 : 0.04;
+          samples.fill(ch ? -4 : 8, 2048, 2304);
+        }
+        source.buffer = burst;
+        source.connect(synth.output);
+        source.start();
+        const rendered = await ctx.startRendering();
+        const l = rendered.getChannelData(0),
+          r = rendered.getChannelData(1);
+        rows.push({
+          live,
+          onset: l.findIndex(x => Math.abs(x) > 0.00001),
+          peak: Math.max(...l.map(Math.abs)),
+          sample: l[2150],
+          right: r[2150],
+        });
+      }
+    }
+    return rows;
+  });
+  for (const [index, minSaved] of [
+    [0, 280],
+    [2, 560],
+  ]) {
+    const before = rows[index],
+      after = rows[index + 1];
+    expect(after.onset).toBe(512);
+    expect(before.onset - after.onset).toBeGreaterThanOrEqual(minSaved);
+    expect(after.peak).toBeLessThanOrEqual(1.00001);
+    expect(after.sample).toBeGreaterThan(0.1);
+    expect(after.right / after.sample).toBeCloseTo(-0.5, 4);
+  }
+});
+
+for (const fallback of [false, true]) {
+  test(`iPad MIDI stays audible after idle with ${fallback ? 'fallback compression' : 'the live limiter'}`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.afterhoursIPad = true;
+    });
+    if (fallback) await page.route('**/live-limiter.js', route => route.abort());
+    await page.goto('/');
+    await page.evaluate(async () => {
+      AfterhoursSynth.selectPreset('organ');
+      await AfterhoursSynth.prepare();
+    });
+    for (const pitch of [60, 67]) {
+      await page.waitForTimeout(300);
+      await page.evaluate(pitch => AfterhoursSynth.midiOn('test-input', pitch, 1), pitch);
+      await expect.poll(() => page.evaluate(() => AfterhoursAudio.meter().peak)).toBeGreaterThan(-45);
+      await page.evaluate(() => AfterhoursSynth.off('test-input'));
+      await expect.poll(() => page.evaluate(() => AfterhoursAudio.meter().peak)).toBeLessThan(-50);
+    }
+  });
+}
 
 test('a migrated Synth preset still plays its fallback when wavetable preparation fails', async ({page}) => {
   await page.route('**/wavetable-worker.js', r => r.abort());
@@ -111,19 +279,24 @@ test('the synth plays chords and releases input; a stale audio resume cannot dup
   await page.goto('/');
   await page.locator('#ws-synth').click();
   await expect(page.locator('#synth-patches button')).toHaveCount(16);
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
+    const ctx = AfterhoursAudio.context();
+    await ctx.suspend();
     const apply = AfterhoursSynthAudio.prototype.apply;
     AfterhoursSynthAudio.prototype.apply = function () {
       window.__synth = this;
       return apply.call(this);
     };
     window.__resumes = [];
-    AudioContext.prototype.resume = () => new Promise(resolve => __resumes.push(resolve));
+    ctx.resume = () => new Promise(resolve => __resumes.push(resolve));
   });
   await page.keyboard.down('a');
   await page.keyboard.up('a');
   await page.keyboard.down('a');
   await page.evaluate(async () => {
+    const ctx = AfterhoursAudio.context();
+    delete ctx.resume;
+    await ctx.resume();
     __resumes.splice(0).forEach(resolve => resolve());
     await Promise.resolve();
   });
@@ -133,9 +306,6 @@ test('the synth plays chords and releases input; a stale audio resume cannot dup
   await page.keyboard.up('a');
   expect(await page.evaluate(() => __synth.held.size)).toBe(0);
   await expect(page.locator('#synth-notes')).toHaveText('Ready');
-  await page.evaluate(() => {
-    AudioContext.prototype.resume = () => Promise.resolve();
-  });
   await page.keyboard.down('a');
   await page.keyboard.down('d');
   await page.keyboard.down('g');

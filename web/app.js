@@ -860,6 +860,7 @@ renderEffects();
 setInterval(meterFrame, 50);
 
 (async function init() {
+  if (window.afterhoursIPad) return;
   try {
     const data = await request('/api/library');
     state.tracks = data.tracks;

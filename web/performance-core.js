@@ -104,7 +104,7 @@
           m =>
             m &&
             typeof m.target === 'string' &&
-            /^(controller\.(cutoff|resonance|drive|motion|rate|space|transpose|cents|glide)|macro\.[0-7]|synth\.(cutoff|resonance|position|motion|pulseWidth|glide|envelope|attack|release|drive|chorus|delay|reverb|volume)|mixer\.(?:[0-9]|1[0-5])\.(level|pan|low|mid|high|drive|delay|reverb)|mpk\.track\.(note|shape|color|sweep|contour|decay|cutoff|volume|pan|instrumentRelease|algorithm|chord|filter|length|rate|mute|solo|lfo\.(depth|target|division|shape))|mpk\.instrument|mpk\.knob\.[0-7]|mpk\.pad\.(?:[0-9]|1[0-5])|action\.(play|stop|play-stop|rewind|record|tap|undo|redo|panic|pattern-prev|pattern-next|loop|knob-bank|knob-bank-prev|pad-mode|continue|metronome|quantize|jam-confirm|jam-listen|jam-cancel|song-prev|song-next|keys-record)|action\.scene\.[0-7])$/.test(
+            /^(controller\.(cutoff|resonance|drive|motion|rate|space|transpose|cents|glide)|macro\.[0-7]|synth\.(preset|cutoff|resonance|position|motion|pulseWidth|glide|envelope|attack|release|drive|chorus|delay|reverb|volume)|mixer\.(?:[0-9]|1[0-5])\.(level|pan|low|mid|high|drive|delay|reverb)|mpk\.track\.(note|shape|color|sweep|contour|decay|cutoff|volume|pan|instrumentRelease|algorithm|chord|filter|length|rate|mute|solo|lfo\.(depth|target|division|shape))|mpk\.instrument|mpk\.knob\.[0-7]|mpk\.pad\.(?:[0-9]|1[0-5])|action\.(play|stop|play-stop|rewind|record|tap|undo|redo|panic|pattern-prev|pattern-next|loop|knob-bank|knob-bank-prev|pad-mode|continue|metronome|quantize|jam-confirm|jam-listen|jam-cancel|song-prev|song-next|keys-record)|action\.scene\.[0-7])$/.test(
               m.target,
             ),
         )
