@@ -27,7 +27,7 @@
     S.nextTime = wrap.time;
     S.songOffset = wrap.wrapFrom;
   }
-  async function audio(patterns = S.data.patterns) {
+  async function audio(patterns, preloadTables = false) {
     const ctx = AfterhoursAudio.context();
     const loading = AfterhoursController.prepareLimiter(ctx);
     if (loading) await loading;
@@ -39,7 +39,7 @@
     if (a.context.state !== 'running') await a.context.resume();
     await AfterhoursVoice.prepare(
       a.context,
-      patterns.some(p => p.tracks.some(t => AfterhoursVoice.usesTables(t.machine))),
+      preloadTables || patterns.some(p => p.tracks.some(t => AfterhoursVoice.usesTables(t.machine))),
     );
     if (!AfterhoursVoice.coreReady(a.context) && patterns.some(p => p.tracks.some(t => t.machine === 'Analog')))
       throw AfterhoursVoice.unavailable('reload the app and try again');
@@ -132,7 +132,9 @@
     const version = ++playVersion;
     S.starting = true;
     try {
-      const a = await audio();
+      // Prepare the full desktop worklet before starting its transport clock. The window
+      // can be minimized as soon as Play returns, including on the first cold start.
+      const a = await audio(S.data.patterns, location.protocol === 'afterhours:');
       if (version !== playVersion) return;
       if (S.sync) {
         await recordingSync.recording().play();
