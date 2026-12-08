@@ -184,8 +184,8 @@
       'Плавні значення контролера й макросів перетікають за 1–8 тактів. Лад, стрій і тоніка перемикаються з наступного такту, коли грає Groove. Сцени зберігають значення контролера, макроси й цільові треки.',
     'MPK mini IV / Plus II setup': 'Налаштування MPK mini IV / Plus II',
     'MPK mini IV / Plus II · Auto setup': 'MPK mini IV / Plus II · Автоналаштування',
-    'Connect USB, select DAW mode on the MPK and press “Enable ready DAW profile”. Assignments, display and lights configure themselves and are saved on this Mac. A modified User Preset has its own guided learning.':
-      'Підключи USB, увімкни DAW-режим на MPK і натисни «Увімкнути готовий DAW-профіль». Призначення, дисплей і світло налаштуються автоматично та збережуться на цьому Mac. Для зміненого User Preset доступне окреме навчання.',
+    'Connect USB, select DAW mode on the MPK and press “Enable ready DAW profile”. Assignments, display and lights configure themselves and are saved on this device. A modified User Preset has its own guided learning.':
+      'Підключи USB, увімкни DAW-режим на MPK і натисни «Увімкнути готовий DAW-профіль». Призначення, дисплей і світло налаштуються автоматично та збережуться на цьому пристрої. Для зміненого User Preset доступне окреме навчання.',
     'Enable ready DAW profile': 'Увімкнути готовий DAW-профіль',
     'Disable DAW profile': 'Вимкнути DAW-профіль',
     'Open MPK emulator': 'Відкрити емулятор MPK',

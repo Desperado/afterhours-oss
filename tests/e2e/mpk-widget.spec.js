@@ -220,8 +220,9 @@ test('keyboard and assistive MPK presses play even when audio preparation is slo
     [60, () => key.press('Enter')],
     [36, () => pad.dispatchEvent('click', {detail: 0})],
   ]) {
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       const audio = AfterhoursAudio.context();
+      await audio.suspend();
       const resume = audio.resume;
       const gate = new Promise(resolve => {
         window.finishAudioPreparation = () => {
