@@ -22,6 +22,29 @@ fn finite(value: f32, min: f32, max: f32, default: f32) -> f32 {
     }
 }
 
+struct Detune {
+    cents: f32,
+    ratio: f32,
+}
+
+impl Detune {
+    fn new() -> Self {
+        Self {
+            cents: 0.0,
+            ratio: 1.0,
+        }
+    }
+
+    fn ratio(&mut self, value: f32) -> f32 {
+        let cents = finite(value, -9600.0, 9600.0, 0.0);
+        if cents != self.cents {
+            self.cents = cents;
+            self.ratio = (cents / 1200.0).exp2();
+        }
+        self.ratio
+    }
+}
+
 struct Patch {
     waves: [Wave; 2],
     ratio: f32,
@@ -60,6 +83,8 @@ impl Patch {
 pub struct SynthVoice {
     rate: f32,
     patch: Patch,
+    pitch_detune: Detune,
+    filter_detune: Detune,
     oscillators: [Oscillator; 3],
     amp: Envelope,
     envelope: Envelope,
@@ -85,6 +110,8 @@ impl SynthVoice {
         Self {
             rate,
             patch: Patch::from(&DEFAULT_CONFIG),
+            pitch_detune: Detune::new(),
+            filter_detune: Detune::new(),
             oscillators: [
                 Oscillator::new(0.0),
                 Oscillator::new(0.27),
@@ -134,10 +161,9 @@ impl SynthVoice {
                 continue;
             }
             self.silent = 0;
-            let hz = finite(value(0), 8.0, 20000.0, 220.0)
-                * (finite(value(1), -9600.0, 9600.0, 0.0) / 1200.0).exp2();
-            let cutoff = finite(value(3), 20.0, 24000.0, 1000.0)
-                * (finite(value(4), -9600.0, 9600.0, 0.0) / 1200.0).exp2();
+            let hz = finite(value(0), 8.0, 20000.0, 220.0) * self.pitch_detune.ratio(value(1));
+            let cutoff =
+                finite(value(3), 20.0, 24000.0, 1000.0) * self.filter_detune.ratio(value(4));
             let blend = finite(value(5), 0.0, 1.0, 0.5);
             let motion = finite(value(6), 0.0, 1.0, 0.0);
             let drive = finite(value(7), 0.1, 8.0, 1.4);

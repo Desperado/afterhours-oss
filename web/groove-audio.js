@@ -9,12 +9,13 @@ class FMGrooveAudio {
     this.started = context.currentTime;
     this.master = context.createGain();
     this.master.gain.value = 0.9;
-    this.limiter = context.createDynamicsCompressor();
-    this.limiter.threshold.value = -6;
-    this.limiter.knee.value = 5;
-    this.limiter.ratio.value = 12;
-    this.limiter.attack.value = 0.002;
-    this.limiter.release.value = 0.12;
+    this.limiter = AfterhoursController.limiter(context, {
+      threshold: -6,
+      knee: 5,
+      ratio: 12,
+      attack: 0.002,
+      release: 0.12,
+    });
     this.controller = new AfterhoursController.Session(context, controllerState, target);
     this.master.connect(this.limiter).connect(this.controller.input);
     this.music = context.createGain();
@@ -75,7 +76,7 @@ class FMGrooveAudio {
     return Math.max(...this.samples.map(Math.abs));
   }
   hit(e, when, live = false, schedulePump = true) {
-    if (e.settings.machine === 'Analog' && !AfterhoursVoice.ready(this.context))
+    if (e.settings.machine === 'Analog' && !AfterhoursVoice.coreReady(this.context))
       throw new Error('Rust voice unavailable · reload the app and try again');
     // Bound realtime work; offline graphs are checked before rendering.
     if (this.context instanceof AudioContext && this.voices.size >= 32) {
@@ -108,7 +109,7 @@ class FMGrooveAudio {
     const end = time + length + 0.04;
     // Rust renders the FM machines and Saw, including their filter and envelopes. The Web
     // Audio graph below remains the fallback when the worklet cannot load.
-    const rust = !timbral && AfterhoursVoice.ready(ctx);
+    const rust = !timbral && AfterhoursVoice.coreReady(ctx);
     const filter = rust ? null : ctx.createBiquadFilter();
     if (filter) {
       filter.type = timbral ? 'allpass' : 'lowpass';
@@ -561,6 +562,7 @@ class FMGrooveAudio {
     this.music.gain.value = 1;
   }
   dispose() {
+    this.limiter.port?.postMessage('dispose');
     this.stop();
     this.controller.dispose();
     this.mixer.dispose();

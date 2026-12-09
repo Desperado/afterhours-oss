@@ -2,7 +2,8 @@
 /* Rust voice adapters. Scheduled note times are fixed when a voice is created (AudioParams or
    processorOptions); only realtime changes such as key-up and panel edits are messages. */
 (() => {
-  const loading = new WeakMap(),
+  const tableLoads = new WeakMap(),
+    coreReady = new WeakSet(),
     ready = new WeakSet(),
     muted = new WeakMap(),
     tablesByRate = new Map();
@@ -54,7 +55,7 @@
   // AudioParam: times go in processorOptions and later changes are messages. With a `pan`
   // (−1…1) the voice renders panned stereo itself. `destination` may be a list.
   function worklet(ctx, name, config, destination, timing = null) {
-    if (!ready.has(ctx)) throw new Error('Rust voice unavailable · reload the app and try again');
+    if (!coreReady.has(ctx)) throw new Error('Rust voice unavailable · reload the app and try again');
     const node = new AudioWorkletNode(ctx, name, {
       numberOfInputs: 0,
       numberOfOutputs: 1,
@@ -108,30 +109,44 @@
   // Where a voice's single modulation input goes, from the track LFO target.
   const modulationTarget = (lfo, pitch) =>
     lfo === 'cutoff' ? 1 : lfo === 'shape' ? 2 : lfo === 'pitch' && pitch ? 3 : 0;
+  async function prepareCore(ctx) {
+    if (coreReady.has(ctx)) return true;
+    if (!(await AfterhoursLadder.prepare(ctx))) {
+      failure = `DSP runtime · ${AfterhoursLadder.failure || 'did not load'}`;
+      return false;
+    }
+    try {
+      await AfterhoursLadder.loadModule(ctx, '/voice-worklet.js');
+      coreReady.add(ctx);
+      return true;
+    } catch (error) {
+      failure = `voice worklet · ${error?.name || 'Error'}: ${error?.message || error}`;
+      return false;
+    }
+  }
+  const usesTables = machine => ['Ladder', 'DualVCO', 'Wavetable', 'WavePad'].includes(machine);
   window.AfterhoursVoice = {
-    prepare(ctx) {
-      if (!loading.has(ctx))
-        loading.set(
-          ctx,
-          (async () => {
-            try {
-              if (!(await AfterhoursLadder.prepare(ctx))) {
-                failure = `DSP runtime · ${AfterhoursLadder.failure || 'did not load'}`;
-                return false;
-              }
-              const tables = await wavetables(ctx.sampleRate);
-              await ctx.audioWorklet.addModule('/voice-worklet.js');
-              await installWavetables(ctx, tables);
-              ready.add(ctx);
-              return true;
-            } catch (error) {
-              console.warn('Rust voice unavailable', error);
-              failure = `voice worklet · ${error?.name || 'Error'}: ${error?.message || error}`;
-              return false;
-            }
-          })(),
-        );
-      return loading.get(ctx);
+    usesTables,
+    coreReady: ctx => coreReady.has(ctx),
+    async prepare(ctx, withTables = true) {
+      if (!(await prepareCore(ctx))) return false;
+      if (!withTables || ready.has(ctx)) return true;
+      if (!tableLoads.has(ctx)) {
+        const task = wavetables(ctx.sampleRate)
+          .then(tables => installWavetables(ctx, tables))
+          .then(() => {
+            ready.add(ctx);
+            return true;
+          })
+          .catch(() => {
+            // Timbral voices have a Web Audio fallback. Try the banks again on a later
+            // note without starting another worker on every key in the same chord.
+            setTimeout(() => tableLoads.delete(ctx), 1000);
+            return false;
+          });
+        tableLoads.set(ctx, task);
+      }
+      return tableLoads.get(ctx);
     },
     ready: ctx => ready.has(ctx),
     unavailable: action => new Error(`Rust voice unavailable · ${action}${failure ? ` (${failure})` : ''}`),

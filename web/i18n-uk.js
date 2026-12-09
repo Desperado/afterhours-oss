@@ -184,8 +184,8 @@
       'Плавні значення контролера й макросів перетікають за 1–8 тактів. Лад, стрій і тоніка перемикаються з наступного такту, коли грає Groove. Сцени зберігають значення контролера, макроси й цільові треки.',
     'MPK mini IV / Plus II setup': 'Налаштування MPK mini IV / Plus II',
     'MPK mini IV / Plus II · Auto setup': 'MPK mini IV / Plus II · Автоналаштування',
-    'Connect USB, select DAW mode on the MPK and press “Enable ready DAW profile”. Assignments, display and lights configure themselves and are saved on this Mac. A modified User Preset has its own guided learning.':
-      'Підключи USB, увімкни DAW-режим на MPK і натисни «Увімкнути готовий DAW-профіль». Призначення, дисплей і світло налаштуються автоматично та збережуться на цьому Mac. Для зміненого User Preset доступне окреме навчання.',
+    'Connect USB, select DAW mode on the MPK and press “Enable ready DAW profile”. Assignments, display and lights configure themselves and are saved on this device. A modified User Preset has its own guided learning.':
+      'Підключи USB, увімкни DAW-режим на MPK і натисни «Увімкнути готовий DAW-профіль». Призначення, дисплей і світло налаштуються автоматично та збережуться на цьому пристрої. Для зміненого User Preset доступне окреме навчання.',
     'Enable ready DAW profile': 'Увімкнути готовий DAW-профіль',
     'Disable DAW profile': 'Вимкнути DAW-профіль',
     'Open MPK emulator': 'Відкрити емулятор MPK',
@@ -437,6 +437,16 @@
     'After dark synthesizer': 'Синтезатор «Після заходу»',
     '8 voices': '8 голосів',
     'Panic · silence synth': 'Паніка · заглушити синтезатор',
+    'MPK knobs': 'Крутилки MPK',
+    'Assign knob': 'Призначити крутилку',
+    'Synth preset': 'Пресет синтезатора',
+    'Turn the MPK knob you want to assign.': 'Поверни крутилку MPK, яку хочеш призначити.',
+    'Knob assigned.': 'Крутилку призначено.',
+    'Assigned for this session only.': 'Призначено лише на цей сеанс.',
+    'Assignment cancelled.': 'Призначення скасовано.',
+    'Connect your MPK over USB and try again.': 'Під’єднай MPK через USB і спробуй ще раз.',
+    'In DAW mode, turn the central encoder for presets. Select the Synth bank for sound knobs.':
+      'У режимі DAW центральна крутилка перемикає пресети. Для керування звуком вибери банк Synth.',
     'Choose a sound': 'Вибери звук',
     'Post-punk / disco / 90s': 'Постпанк / диско / 90-ті',
     'Synth presets': 'Пресети Synth',

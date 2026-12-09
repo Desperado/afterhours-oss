@@ -1,8 +1,5 @@
 'use strict';
-/* AudioWorklet processor for the Rust ladder filter in dsp/. Add ladder-wasm.js to the
-   worklet first; every processor in this scope shares one WebAssembly instance. */
-import {engine as ladderEngine} from './dsp-worklet.js';
-
+/* The loader installs the shared Rust runtime before registering the filter. */
 class AfterhoursLadderProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [
@@ -15,7 +12,7 @@ class AfterhoursLadderProcessor extends AudioWorkletProcessor {
 
   constructor(options) {
     super();
-    this.dsp = ladderEngine();
+    this.dsp = globalThis.AfterhoursDSP;
     this.voice = this.dsp.ladder_new(sampleRate);
     // Exports create every voice before rendering, so wait for the note's own start time.
     this.deadline = (options.processorOptions?.start ?? currentTime) + 1;

@@ -122,10 +122,12 @@ async function transportClock(page, pending = false) {
     window.AudioContext = class {
       constructor() {
         this.currentTime = 0;
-        this.state = 'running';
+        this.state = pending ? 'suspended' : 'running';
       }
-      resume() {
-        return pending ? new Promise(resolve => __clock.pending.push(resolve)) : Promise.resolve();
+      async resume() {
+        if (this.state === 'running') return;
+        await new Promise(resolve => __clock.pending.push(resolve));
+        this.state = 'running';
       }
     };
     const context = new AudioContext();
@@ -289,10 +291,6 @@ test('regression: pending Play is single and Stop cancels startup', async ({page
   await expect(page.locator('#engine-groove .engine-state')).toHaveText('Stopped');
   expect(await page.evaluate(() => __clock.timers.size)).toBe(0);
   await page.locator('#transport-play').click();
-  await page.evaluate(async () => {
-    __clock.pending.splice(0).forEach(resolve => resolve());
-    await Promise.resolve();
-  });
   await expect(page.locator('#engine-groove .engine-state')).toHaveText('Playing');
   expect(await page.evaluate(() => __clock.timers.size)).toBe(1);
   await page.locator('#transport-stop').click();

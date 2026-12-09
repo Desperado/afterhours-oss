@@ -354,6 +354,7 @@ window.AfterhoursLiveMIDI = (() => {
       }
     }
   }
+  let ipadInputConnected = false;
   function refresh() {
     const inputs = [...(access?.inputs.values() || [])];
     const emulated = !!emulatorAccess;
@@ -368,6 +369,14 @@ window.AfterhoursLiveMIDI = (() => {
           input.onmidimessage = e => receive(input, e.data, false);
     const connected = new Set(inputs.filter(i => i.state === 'connected').map(i => i.id));
     for (const v of [...voices.values()]) if (!connected.has(v.device)) releaseDevice(v.device);
+    if (window.afterhoursIPad && !emulated) {
+      // Build the live graph and load the common pad/keyboard worklets on USB connection.
+      if (connected.size && !ipadInputConnected)
+        AfterhoursSynth.prepare()
+          .then(() => AfterhoursVoice.prepare(AfterhoursAudio.context()))
+          .catch(() => {}); // The next played note retries audio activation and reports failures.
+      ipadInputConnected = connected.size > 0;
+    }
     if (selected !== '*' && !connected.has(selected)) selected = '*';
     window.dispatchEvent(new Event('afterhours:mididevices'));
   }

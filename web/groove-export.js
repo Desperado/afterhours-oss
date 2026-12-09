@@ -48,8 +48,11 @@
         AfterhoursInstruments.tail(instrumentPatterns, bpm),
       );
       const ctx = new OfflineAudioContext(2, Math.ceil((duration + 0.25 * secondsPerBeat + tail) * 48000), 48000);
-      await AfterhoursLadder.prepare(ctx);
-      if (!(await AfterhoursVoice.prepare(ctx)) && planned.some(e => e.settings.machine === 'Analog'))
+      await AfterhoursVoice.prepare(
+        ctx,
+        planned.some(e => AfterhoursVoice.usesTables(e.settings.machine)),
+      );
+      if (!AfterhoursVoice.coreReady(ctx) && planned.some(e => e.settings.machine === 'Analog'))
         throw AfterhoursVoice.unavailable('export cancelled');
       await AfterhoursSamples.prepare([{tracks: planned.map(e => e.settings)}]);
       await AfterhoursInstruments.prepare([{tracks: planned.map(e => e.settings)}]);
@@ -135,8 +138,11 @@
           Math.ceil((((end - start) / 8) * spb + lead + tail) * sampleRate),
           sampleRate,
         );
-        await AfterhoursLadder.prepare(ctx);
-        if (!(await AfterhoursVoice.prepare(ctx)) && planned.some(e => e.settings.machine === 'Analog'))
+        await AfterhoursVoice.prepare(
+          ctx,
+          planned.some(e => AfterhoursVoice.usesTables(e.settings.machine)),
+        );
+        if (!AfterhoursVoice.coreReady(ctx) && planned.some(e => e.settings.machine === 'Analog'))
           throw AfterhoursVoice.unavailable('export cancelled');
         const renderer = new FMGrooveAudio(
           ctx,

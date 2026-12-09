@@ -4,7 +4,8 @@
 window.AfterhoursShell = (() => {
   const byId = id => document.getElementById(id);
   const engines = {},
-    order = ['groove', 'recording', 'ardour'];
+    order = window.afterhoursIPad ? ['groove'] : ['groove', 'recording', 'ardour'];
+  if (window.afterhoursIPad) document.documentElement.classList.add('ipad-studio');
   const store = {
     get: key => {
       try {

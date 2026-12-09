@@ -28,6 +28,113 @@ test('Rust voices follow Performance mixer mute including their echo sends', asy
   expect(energies[1]).toBeLessThan(1e-7);
 });
 
+test('Analog presets play through a wavetable worker failure and the same context recovers', async ({page}) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const OriginalWorker = Worker;
+    let attempts = 0;
+    window.Worker = class extends OriginalWorker {
+      constructor(url, ...options) {
+        if (String(url).includes('wavetable-worker') && ++attempts === 1) throw Error('worker interrupted');
+        super(url, ...options);
+      }
+    };
+    const ctx = AfterhoursAudio.context();
+    await ctx.resume();
+    const first = await AfterhoursVoice.prepare(ctx);
+    const played = [];
+    for (const id of ['circuit-bass', 'neon-pluck', 'signal-lead', 'clockwork-pulse']) {
+      AfterhoursSynth.selectPreset(id);
+      const note = await AfterhoursSynth.on('test-key', 60, 1);
+      if (note) played.push(id);
+      AfterhoursSynth.off('test-key');
+    }
+    const beforeRetry = attempts;
+    await new Promise(resolve => setTimeout(resolve, 1100));
+    const retry = await Promise.all([AfterhoursVoice.prepare(ctx), AfterhoursVoice.prepare(ctx)]);
+    return {first, played, beforeRetry, retry, attempts};
+  });
+  expect(result).toEqual({
+    first: false,
+    played: ['circuit-bass', 'neon-pluck', 'signal-lead', 'clockwork-pulse'],
+    beforeRetry: 1,
+    retry: [true, true],
+    attempts: 2,
+  });
+});
+
+test('a transient voice module error can retry without registering processors twice', async ({page}) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const ctx = new OfflineAudioContext(1, 12000, 24000),
+      worklet = ctx.audioWorklet;
+    const add = worklet.addModule.bind(worklet),
+      requests = [];
+    worklet.addModule = (path, ...args) => {
+      requests.push(path);
+      if (path === '/voice-worklet.js') return Promise.reject(Error('module interrupted'));
+      return add(path, ...args);
+    };
+    const first = await AfterhoursVoice.prepare(ctx, false);
+    await new Promise(resolve => setTimeout(resolve, 1100));
+    const retry = await Promise.all([AfterhoursVoice.prepare(ctx, false), AfterhoursVoice.prepare(ctx, false)]);
+    return {first, retry, requests};
+  });
+  expect(result).toEqual({
+    first: false,
+    retry: [true, true],
+    requests: [
+      '/ladder-wasm.js',
+      '/dsp-worklet.js',
+      '/ladder-worklet.js',
+      '/voice-worklet.js',
+      '/voice-worklet.js?retry=1',
+    ],
+  });
+});
+
+test('Rust playback recovers on the same context after the shared DSP module fetch fails', async ({page}) => {
+  const requests = [];
+  // AudioWorklet fetches run outside Playwright's page routes. Serve the four real
+  // modules from a loopback origin so the browser itself observes the failed fetch.
+  const files = ['/ladder-wasm.js', '/dsp-worklet.js', '/ladder-worklet.js', '/voice-worklet.js'];
+  const server = require('node:http').createServer((req, res) => {
+    const {pathname, search} = new URL(req.url, 'http://localhost');
+    if (pathname === '/') return res.writeHead(200, {'Content-Type': 'text/html'}).end('<!doctype html>');
+    res.setHeader('Content-Type', 'text/javascript');
+    if (!files.includes(pathname)) return res.writeHead(404).end();
+    if (pathname === '/dsp-worklet.js') {
+      requests.push(search);
+      if (requests.length === 1) return res.writeHead(503).end();
+    }
+    res.end(fs.readFileSync(require.resolve('../../web' + pathname)));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    await page.goto('http://127.0.0.1:' + server.address().port);
+    for (const script of ['ladder.js', 'voice.js'])
+      await page.addScriptTag({path: require.resolve('../../web/' + script)});
+    const result = await page.evaluate(async () => {
+      const ctx = new OfflineAudioContext(1, 12000, 24000);
+      const first = await AfterhoursVoice.prepare(ctx, false);
+      await new Promise(resolve => setTimeout(resolve, 1100));
+      const retry = await Promise.all([AfterhoursLadder.prepare(ctx), AfterhoursVoice.prepare(ctx, false)]);
+      if (!retry.every(Boolean)) return {first, retry, audible: false};
+      const ladder = AfterhoursLadder.create(ctx);
+      ladder.node.connect(ctx.destination);
+      const voice = AfterhoursVoice.create(ctx, {hz: 220, time: 0.02}, ladder.node);
+      voice.sources[0].start(0.02);
+      voice.sources[0].stop(0.25);
+      const samples = (await ctx.startRendering()).getChannelData(0);
+      return {first, retry, audible: samples.some(x => Math.abs(x) > 0.01)};
+    });
+    expect(requests).toEqual(['', '?retry=1']);
+    expect(result).toEqual({first: false, retry: [true, true], audible: true});
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 async function openAnalogSong(page) {
   const project = P.create('letters');
   project.bpm = 120;
