@@ -1,6 +1,5 @@
 'use strict';
-import {engine} from './dsp-worklet.js';
-const dsp = engine();
+const dsp = globalThis.AfterhoursDSP;
 if (dsp.voice_abi_version?.() !== 1) throw new Error('Unsupported voice DSP ABI');
 if (dsp.groove_abi_version?.() !== 1) throw new Error('Unsupported groove DSP ABI');
 if (dsp.timbre_abi_version?.() !== 1) throw new Error('Unsupported timbre DSP ABI');

@@ -1,6 +1,5 @@
 'use strict';
 // Shared WASM instance for the legacy filter and complete Rust voices in this audio context.
-let exports = null;
 
 // Worklet scopes have no atob.
 function decodeBase64(text) {
@@ -22,10 +21,5 @@ function decodeBase64(text) {
   return bytes;
 }
 
-export function engine() {
-  if (!exports) {
-    const module = new WebAssembly.Module(decodeBase64(globalThis.AfterhoursLadderWasm));
-    exports = new WebAssembly.Instance(module, {}).exports;
-  }
-  return exports;
-}
+const module = new WebAssembly.Module(decodeBase64(globalThis.AfterhoursLadderWasm));
+globalThis.AfterhoursDSP = new WebAssembly.Instance(module, {}).exports;

@@ -30,6 +30,8 @@
       }
       try {
         await loadModule(ctx, '/ladder-wasm.js');
+        // Load the shared dependency explicitly so a failed fetch gets its own retry URL.
+        await loadModule(ctx, '/dsp-worklet.js');
         await loadModule(ctx, '/ladder-worklet.js');
         ready.add(ctx);
         return true;
